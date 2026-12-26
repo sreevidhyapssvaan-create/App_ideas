@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyLife | Personal Life Organizer</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7664d9">
+<style>
+:root{--purple:#7664d9;--pale:#f0edff;--bg:#f7f6fa;--ink:#29263c;--muted:#89869b;--line:#eeedf3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+aside{position:fixed;inset:0 auto 0 0;width:225px;background:white;padding:28px 16px;border-right:1px solid var(--line)}
+.logo{font-size:27px;font-weight:bold;padding:5px 12px 30px}.logo span{color:var(--purple)}
+nav button{width:100%;display:block;text-align:left;border:0;background:none;padding:13px;border-radius:9px;color:#777;font-size:14px;cursor:pointer;margin:3px 0}
+nav button.active,nav button:hover{background:var(--pale);color:var(--purple)}
+nav small{display:block;color:#aaa;padding:20px 12px 7px;font-weight:bold;letter-spacing:1px}
+main{margin-left:225px;padding:32px;max-width:1500px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+h1{font-size:29px;margin:0 0 8px}h2{font-size:18px}p.sub{color:var(--muted);font-size:13px}
+button{cursor:pointer}
+.primary{background:var(--purple);color:white;border:0;padding:11px 16px;border-radius:9px;font-weight:bold}
+.secondary{background:white;border:1px solid var(--line);padding:10px 14px;border-radius:8px}
+.page{display:none}.page.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:15px;margin:25px 0}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:19px}
+.stat-icon{font-size:23px}.number{font-size:29px;font-weight:bold;margin:15px 0 5px}.muted{color:var(--muted);font-size:12px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.row{padding:13px 0;border-bottom:1px solid var(--line);font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.row:last-child{border:0}
+.actions{display:flex;gap:8px;margin-top:15px}
+.actions button{padding:7px 10px;border:1px solid var(--line);background:white;border-radius:7px;font-size:11px}
+.toolbar{display:flex;gap:10px;margin:20px 0}
+input,textarea,select{font:inherit}
+.search{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:12px}
+.records{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.record{background:white;border:1px solid var(--line);padding:18px;border-radius:13px;min-width:0}
+.record h3{font-size:15px;margin:8px 0}
+.record p{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:15px}
+.quick button{background:white;border:1px solid var(--line);padding:17px;border-radius:12px;text-align:left}
+.quick button:hover{border-color:var(--purple)}
+.quick span{display:block;font-size:23px;margin-bottom:12px}
+.modal{display:none;position:fixed;inset:0;background:#17132988;z-index:10;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex}
+.dialog{background:white;width:100%;max-width:470px;padding:24px;border-radius:15px;max-height:90vh;overflow:auto}
+.dialog h2{margin-top:0}
+.field{margin:14px 0}
+.field label{display:block;font-size:12px;font-weight:bold;margin-bottom:7px}
+.field input,.field textarea,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.field textarea{min-height:85px}
+.dialog-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.empty{grid-column:1/-1;padding:35px;text-align:center;color:var(--muted);background:white;border-radius:12px}
+@media(max-width:800px){aside{width:100%;height:65px;top:auto;bottom:0;padding:5px;z-index:5;border-top:1px solid var(--line)}.logo,nav small{display:none}nav{display:flex;overflow:auto}nav button{font-size:10px;text-align:center;padding:10px 7px;min-width:65px;margin:0}main{margin:0;padding:20px 14px 90px}.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.records{grid-template-columns:repeat(2,1fr)}.quick{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:450px){.records{grid-template-columns:1fr}h1{font-size:24px}.toolbar{flex-wrap:wrap}.toolbar .primary{width:100%}}
+.mic{border:1px solid var(--purple);background:var(--pale);color:var(--purple);border-radius:9px;padding:9px 12px;font-weight:bold}
+.fab{position:fixed;right:18px;bottom:22px;z-index:6;background:var(--purple);color:#fff;border:0;border-radius:30px;padding:15px 20px;font-weight:bold}
+.status{font-size:12px;color:var(--muted);margin:8px 0;min-height:15px}
+.thumb{max-width:100%;max-height:180px;border-radius:8px;display:block;margin:8px 0}
+@media(max-width:800px){.fab{bottom:80px}}
+</style>
+</head>
+<body>
+<aside>
+<div class="logo">my<span>life.</span></div>
+<nav>
+<small>WORKSPACE</small>
+<button class="active" onclick="show('dashboard',this)">⌂ Dashboard</button>
+<button onclick="show('people',this)">♙ People</button>
+<button onclick="show('birthdays',this)">🎁 Birthdays & Gifts</button>
+<small>EXPERIENCES</small>
+<button onclick="show('places',this)">📍 Places Visited</button>
+<button onclick="show('wishlist',this)">♡ Place Wishlist</button>
+<button onclick="show('memories',this)">✧ Memory Journal</button>
+<small>ORGANIZE</small>
+<button onclick="show('bills',this)">🧾 Bills</button>
+<button onclick="show('reminders',this)">◷ Reminders</button>
+</nav>
+</aside>
+
+<main>
+<header><div><div class="muted">YOUR PERSONAL SPACE</div><div id="date" class="muted"></div></div><div>👤 MyLife</div></header>
+
+<section id="dashboard" class="page active">
+<h1>Welcome to MyLife ✨</h1>
+<p class="sub">Remember the people, places and moments that matter.</p>
+<div class="stats" id="stats"></div>
+<h2>Upcoming birthdays & events</h2>
+<div class="columns">
+<div class="panel"><h3>🎂 Birthdays</h3><div id="birthdayPreview"></div></div>
+<div class="panel"><h3>◷ Reminders</h3><div id="reminderPreview"></div></div>
+</div>
+<h2>Quick actions</h2>
+<div class="quick">
+<button onclick="openForm('people')"><span>👥</span><b>Add person</b><p class="muted">Save a contact</p></button>
+<button onclick="openForm('birthdays')"><span>🎁</span><b>Plan a gift</b><p class="muted">Remember a birthday</p></button>
+<button onclick="openForm('places')"><span>🌍</span><b>Add a place</b><p class="muted">Record a journey</p></button>
+<button onclick="openForm('memories')"><span>📖</span><b>Write a memory</b><p class="muted">Save a moment</p></button>
+<button onclick="openForm('bills')"><span>🧾</span><b>Scan a bill</b><p class="muted">Save from a photo</p></button>
+</div>
+</section>
+
+<section id="people" class="page">
+<h1>My People 👥</h1><p class="sub">The people who make your world special.</p>
+<div class="toolbar"><input class="search" placeholder="Search people..." oninput="render('people',this.value)"><button class="primary" onclick="openForm('people')">+ Add person</button></div><div class="records" id="peopleList"></div>
+</section>
+
+<section id="birthdays" class="page">
+<h1>Birthdays & Gifts 🎁</h1><p class="sub">Plan thoughtful gifts and never miss a special date.</p>
+<div class="toolbar"><input class="search" placeholder="Search..." oninput="render('birthdays',this.value)"><button class="primary" onclick="openForm('birthdays')">+ Add birthday</button></div><div class="records" id="birthdaysList"></div>
+</section>
+
+<section id="places" class="page">
+<h1>Places Visited 📍</h1><p class="sub">Your personal travel history and reviews.</p>
+<div class="toolbar"><input class="search" placeholder="Search..." oninput="render('places',this.value)"><button class="primary" onclick="openForm('places')">+ Add place</button></div><div class="records" id="placesList"></div>
+</section>
+
+<section id="wishlist" class="page">
+<h1>Places to Explore ♡</h1><p class="sub">Your dream destinations.</p>
+<div class="toolbar"><input class="search" placeholder="Search..." oninput="render('wishlist',this.value)"><button class="primary" onclick="openForm('wishlist')">+ Add destination</button></div><div class="records" id="wishlistList"></div>
+</section>
+
+<section id="memories" class="page">
+<h1>Memory Journal ✧</h1><p class="sub">Keep your favourite moments alive.</p>
+<div class="toolbar"><input class="search" placeholder="Search..." oninput="render('memories',this.value)"><button class="primary" onclick="openForm('memories')">+ New memory</button></div><div class="records" id="memoriesList"></div>
+</section>
+
+<section id="reminders" class="page">
+<h1>My Reminders ◷</h1><p class="sub">Keep track of important things.</p>
+<div class="toolbar"><input class="search" placeholder="Search..." oninput="render('reminders',this.value)"><button class="primary" onclick="openForm('reminders')">+ Add reminder</button></div><div class="records" id="remindersList"></div>
+</section>
+<section id="bills" class="page">
+<h1>My Bills 🧾</h1><p class="sub">Photograph a bill, check the details, save it.</p>
+<div class="toolbar"><input class="search" placeholder="Search bills..." oninput="render('bills',this.value)"><button class="primary" onclick="openForm('bills')">+ Scan or add bill</button></div>
+<p id="billTotal"></p><div class="records" id="billsList"></div>
+</section>
+</main>
+<button class="fab" onclick="quickVoice()">🎤 Speak to add</button>
+
+<div class="modal" id="modal">
+<div class="dialog">
+<h2 id="formTitle">Add record</h2>
+<form id="entryForm"><div id="scanBox"><label class="mic">📷 Take or choose bill photo<input type="file" accept="image/*" hidden onchange="scan(this)"></label><img id="preview" class="thumb" hidden alt="Bill photo"></div>
+<button type="button" class="mic" onclick="fillByVoice()">🎤 Fill by voice</button><div class="status" id="status" aria-live="polite"></div><div id="fields"></div>
+<div class="dialog-footer"><button type="button" class="secondary" onclick="closeForm()">Cancel</button><button class="primary">Save</button></div>
+</form>
+</div>
+</div>
+
+<script>
+const schemas={
+people:{title:"Add person",fields:[["name","Full name","text",1],["relationship","Relationship","text"],["birthday","Birthday","date"],["interests","Interests","text"],["notes","Notes","textarea"]]},
+birthdays:{title:"Plan birthday or gift",fields:[["name","Person","text",1],["date","Birthday","date",1],["gift","Gift idea","text"],["budget","Gift budget","number"],["status","Gift status","select",0,["Not started","Idea saved","Purchased","Gifted"]]]},
+places:{title:"Add place visited",fields:[["name","Place name","text",1],["location","Location","text"],["date","Date visited","date"],["rating","Rating","select",0,["5 - Loved it","4 - Great","3 - Good","2 - Average","1 - Not for me"]],["review","Your review","textarea"]]},
+wishlist:{title:"Add destination",fields:[["name","Destination","text",1],["location","Location","text"],["priority","Priority","select",0,["Dream trip","High","Medium","Low"]],["notes","Why visit?","textarea"]]},
+memories:{title:"Write a memory",fields:[["name","Memory title","text",1],["date","Date","date"],["category","Category","select",0,["Travel","Family","Friends","Celebration","Milestone","Everyday"]],["notes","Your story","textarea",1]]},
+reminders:{title:"Create reminder",fields:[["name","Reminder","text",1],["date","Due date","date"],["category","Category","select",0,["Personal","Birthday","Travel","Work","Other"]],["notes","Notes","textarea"]]}
+};
+schemas.bills={title:"Add bill",fields:[["name","Shop or biller","text",1],["amount","Total amount (₹)","number",1],["date","Bill date","date"],["category","Category","select",0,["Groceries","Food","Utilities","Travel","Health","Shopping","Other"]],["notes","Notes","textarea"]]};
+const seed={
+people:[{id:1,name:"Sarah Johnson",relationship:"Best friend",birthday:"1994-12-28",interests:"Books, coffee",notes:"Loves handwritten notes."},{id:2,name:"Alex Morgan",relationship:"Brother",birthday:"1990-08-14",interests:"Photography"}],
+birthdays:[{id:3,name:"Sarah Johnson",date:"2026-12-28",gift:"Personalised journal",budget:"1500",status:"Idea saved"},{id:4,name:"Emma Wilson",date:"2027-01-15",gift:"Concert tickets",status:"Not started"}],
+places:[{id:5,name:"Munnar",location:"Kerala, India",date:"2026-10-12",rating:"5 - Loved it",review:"Beautiful tea gardens and mountain views."},{id:6,name:"Fort Kochi",location:"Kerala, India",date:"2026-09-04",rating:"4 - Great",review:"Wonderful streets and cafes."}],
+wishlist:[{id:7,name:"Kyoto",location:"Japan",priority:"Dream trip",notes:"Explore temples and cherry blossoms."},{id:8,name:"Swiss Alps",location:"Switzerland",priority:"High"}],
+memories:[{id:9,name:"A weekend in Munnar",date:"2026-10-12",category:"Travel",notes:"A peaceful getaway surrounded by mountains and tea gardens."}],
+reminders:[{id:10,name:"Buy Sarah a birthday gift",date:"2026-12-26",category:"Birthday",done:false},{id:11,name:"Plan New Year trip",date:"2026-12-29",category:"Travel",done:false}]
+};
+function load(){
+try{return JSON.parse(localStorage.getItem("mylife-data"))||structuredClone(seed)}
+catch(e){return structuredClone(seed)}
+}
+let data=load(),type="people",editing=null,photo="";
+data.bills=data.bills||[];
+function save(){try{localStorage.setItem("mylife-data",JSON.stringify(data))}catch(e){alert("Storage is full. Delete some old bill photos.")}}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function date(s){return s?new Date(s+"T12:00:00").toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"}):"No date"}
+function show(id,button){
+document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+button.classList.add("active");
+if(id==="dashboard")dashboard();else render(id);
+}
+function openForm(t,id=null){
+type=t;editing=id;
+let r=id?data[t].find(x=>x.id===id):{};
+document.getElementById("formTitle").textContent=id?"Edit record":schemas[t].title;
+document.getElementById("fields").innerHTML=schemas[t].fields.map(f=>{
+let [key,label,kind,required,options]=f,v=r?.[key]||"";
+let input=kind==="textarea"?`<textarea name="${key}" ${required?"required":""}>${esc(v)}</textarea>`:kind==="select"?`<select name="${key}">${options.map(o=>`<option ${v===o?"selected":""}>${o}</option>`).join("")}</select>`:`<input name="${key}" type="${kind}" ${kind==="number"?'step="0.01"':""} value="${esc(v)}" ${required?"required":""}>`;
+return `<div class="field"><label>${label}</label>${input}</div>`;
+}).join("");
+photo=r?.image||"";$("scanBox").hidden=t!=="bills";$("preview").hidden=!photo;if(photo)$("preview").src=photo;$("status").textContent="";
+document.getElementById("modal").classList.add("show");
+}
+function closeForm(){stopVoice();document.getElementById("modal").classList.remove("show")}
+document.getElementById("entryForm").onsubmit=e=>{
+e.preventDefault();
+let obj=Object.fromEntries(new FormData(e.target));
+if(type==="bills"&&photo)obj.image=photo;
+if(editing){let i=data[type].findIndex(x=>x.id===editing);data[type][i]={...data[type][i],...obj}}
+else data[type].unshift({id:Date.now(),...obj,...(type==="reminders"?{done:false}:{})});
+save();closeForm();render(type);dashboard();
+};
+function remove(t,id){
+if(!confirm("Delete this record?"))return;
+data[t]=data[t].filter(x=>x.id!==id);save();render(t);dashboard();
+}
+function toggle(id){
+let r=data.reminders.find(x=>x.id===id);r.done=!r.done;save();render("reminders");dashboard();
+}
+const ids={people:"peopleList",birthdays:"birthdaysList",places:"placesList",wishlist:"wishlistList",memories:"memoriesList",reminders:"remindersList",bills:"billsList"};
+function render(t,q=""){
+let el=document.getElementById(ids[t]);if(!el)return;
+let items=data[t].filter(x=>JSON.stringify({...x,image:""}).toLowerCase().includes(q.toLowerCase()));
+el.innerHTML=items.length?items.map(r=>{
+let meta={
+people:[r.relationship,r.birthday?"Birthday: "+date(r.birthday):"",r.interests,r.notes],
+birthdays:[r.date?"Birthday: "+date(r.date):"",r.gift?"Gift: "+r.gift:"",r.budget?"Budget: "+r.budget:"",r.status],
+places:[r.location,r.date?"Visited: "+date(r.date):"",r.rating,r.review],
+wishlist:[r.location,r.priority,r.notes],
+memories:[r.date?date(r.date):"",r.category,r.notes],
+reminders:[r.date?"Due: "+date(r.date):"",r.category,r.notes],
+bills:["₹"+r.amount,date(r.date),r.category,r.notes]
+}[t].filter(Boolean);
+return `<div class="record"><div style="font-size:22px">${{people:"👤",birthdays:"🎁",places:"📍",wishlist:"♡",memories:"✧",reminders:"◷",bills:"🧾"}[t]}</div><h3>${esc(r.name)}</h3>${r.image?`<img class="thumb" src="${esc(r.image)}" alt="Bill photo">`:""}${meta.map(x=>`<p>${esc(x)}</p>`).join("")}${t==="reminders"?`<p><b>${r.done?"Completed":"Pending"}</b></p><div class="actions"><button onclick="toggle(${r.id})">${r.done?"Undo":"✓ Complete"}</button>`:"<div class='actions'>"}<button onclick="openForm('${t}',${r.id})">Edit</button><button onclick="remove('${t}',${r.id})">Delete</button></div></div>`;
+}).join(""):'<div class="empty">Nothing here yet. Add your first record!</div>';
+}
+function dashboard(){
+let m=iso(new Date()).slice(0,7),sum=data.bills.filter(b=>(b.date||"").startsWith(m)).reduce((s,b)=>s+(+b.amount||0),0);
+$("billTotal").innerHTML="<b>This month: ₹"+sum.toLocaleString("en-IN")+"</b>";
+document.getElementById("stats").innerHTML=[["👥","People","people"],["🎁","Birthdays","birthdays"],["📍","Places visited","places"],["✧","Memories","memories"],["🧾","Bills","bills"]].map(x=>`<div class="card"><div class="stat-icon">${x[0]}</div><div class="number">${data[x[2]].length}</div><div class="muted">${x[1]}</div></div>`).join("");
+let birthdays=data.birthdays.filter(x=>x.date).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,4);
+document.getElementById("birthdayPreview").innerHTML=birthdays.length?birthdays.map(x=>`<div class="row"><span>🎂 ${esc(x.name)}</span><span>${date(x.date)}</span></div>`).join(""):"No birthdays added.";
+let reminders=data.reminders.filter(x=>!x.done).slice(0,5);
+document.getElementById("reminderPreview").innerHTML=reminders.length?reminders.map(x=>`<div class="row"><span>${esc(x.name)}</span><span>${date(x.date)}</span></div>`).join(""):"All caught up!";
+}
+document.getElementById("date").textContent=new Date().toLocaleDateString("en",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+const $=id=>document.getElementById(id);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const MONTHS="jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+function ymd(y,m,d){let x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d?iso(x):""}
+function findDate(s){
+ s=s.toLowerCase();let now=new Date(),m;
+ if(/\btoday\b/.test(s))return iso(now);
+ if(/\btomorrow\b/.test(s))return iso(new Date(Date.now()+864e5));
+ if(m=s.match(/\b(\d{4})-(\d\d)-(\d\d)\b/))return ymd(+m[1],+m[2],+m[3]);
+ if(m=s.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d\d)\b/))return ymd(m[3].length<3?2000+ +m[3]:+m[3],+m[2],+m[1]);
+ const M="(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
+ let d,mo,y;
+ if(m=s.match(new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?[ -](?:of )?"+M+"[ ,-]*(\\d{4})?"))){d=+m[1];mo=m[2];y=m[3]}
+ else if(m=s.match(new RegExp("\\b"+M+" (\\d{1,2})(?:st|nd|rd|th)?[ ,]*(\\d{4})?"))){mo=m[1];d=+m[2];y=m[3]}
+ else return"";
+ return ymd(+y||now.getFullYear(),MONTHS.indexOf(mo)+1,d);
+}
+let rec=null;
+function stopVoice(){if(rec){rec.onresult=null;rec.abort();rec=null}}
+function listen(done){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R)return alert("Voice input isn't supported in this browser. Try Chrome.");
+ stopVoice();rec=new R();rec.lang="en-IN";
+ $("status").textContent="Listening… speak now";
+ rec.onresult=e=>{let s=e.results[0][0].transcript;$("status").textContent="Heard: "+s;done(s)};
+ rec.onerror=e=>$("status").textContent="Couldn't hear you ("+e.error+"). Allow the microphone and try again.";
+ rec.start();
+}
+const ALIAS={name:"name|title|person|shop|destination|place|reminder",relationship:"relationship",birthday:"birthday|born on",interests:"interests?|likes",notes:"notes?|story",date:"date|due|on",gift:"gift",budget:"budget",status:"status",location:"location",rating:"rating",review:"review",priority:"priority",category:"category",amount:"amount|total|rupees"};
+function parseSpeech(t,s){
+ let fields=schemas[t].fields,keys=fields.map(f=>f[0]),out={};
+ let re=new RegExp("\\b("+keys.map(k=>ALIAS[k].replace("|on","")).join("|")+")\\b(?: is)?[ :]*","gi"),hits=[...s.matchAll(re)];
+ let lead=s.slice(0,hits.length?hits[0].index:s.length).trim();
+ hits.forEach((h,i)=>{let k=keys.find(k=>new RegExp("^("+ALIAS[k]+")$","i").test(h[1]));let v=s.slice(h.index+h[0].length,hits[i+1]?.index).replace(/[,.]\s*$/,"").trim();if(k&&v)out[k]=v});
+ if(!out.name&&lead)out.name=lead;
+ for(let [k,,kind,,opts] of fields){
+  if(kind==="date"){let d=findDate(out[k]||s);if(d)out[k]=d;else delete out[k]}
+  if(kind==="number"&&out[k])out[k]=(out[k].replace(/,/g,"").match(/\d+(\.\d+)?/)||[""])[0];
+  if(kind==="select"){let x=(out[k]||s).toLowerCase(),o=opts.find(o=>x.includes(o.replace(/^\d - /,"").toLowerCase()));if(!o&&k==="rating"&&out[k])o=opts.find(o=>o[0]===out[k][0]);if(o)out[k]=o;else delete out[k]}
+ }
+ if(out.name&&keys.includes("date"))out.name=out.name.replace(/\s+(on |by )?(today|tomorrow)$/i,"");
+ return out;
+}
+function fill(v){for(let k in v){let el=$("entryForm").elements[k];if(el&&v[k])el.value=v[k]}}
+function fillByVoice(){listen(s=>fill(parseSpeech(type,s)))}
+function quickVoice(){
+ openForm("reminders");$("status").textContent="";
+ listen(s=>{
+  let map=[["bills",/\bbill\b/],["birthdays",/\b(gift|birthday)\b/],["wishlist",/\b(wishlist|destination|want to visit)\b/],["places",/\b(visited|place)\b/],["memories",/\bmemory\b/],["people",/\b(person|contact|friend)\b/],["reminders",/\bremind/]];
+  let hit=/^\s*(add |new )?(a )?remind/i.test(s)?map[6]:map.find(x=>x[1].test(s.toLowerCase()));
+  let t=hit?hit[0]:"reminders";
+  let body=s.replace(/^\s*(please )?(add|new|save|create|remind me( to)?)?\s*(a |an )?(new )?(reminder( to)?|bill( from| for)?|memory|person|contact|place|destination|gift( for)?|birthday( for| of)?)?\s*/i,"");
+  openForm(t);$("status").textContent="Heard: "+s+". Check the details, then save.";fill(parseSpeech(t,body));
+ });
+}
+function parseBill(text){
+ let lines=text.split("\n").map(l=>l.trim()).filter(Boolean);
+ let nums=l=>(l.replace(/(\d),(?=\d)/g,"$1").match(/\d+\.\d{1,2}|\d+/g)||[]).map(Number);
+ let total=lines.filter(l=>/(grand\s*total|net\s*(amount|payable)|amount\s*(due|payable)|\btotal\b)/i.test(l)&&!/sub\s*-?total|total\s*(qty|items|savings|discount|tax|gst)/i.test(l)&&nums(l).length);
+ let best=total.find(l=>/grand|payable|due|net/i.test(l))||total.pop();
+ let dec=lines.flatMap(l=>l.replace(/(\d),(?=\d)/g,"$1").match(/\b\d+\.\d\d\b/g)||[]).map(Number);
+ let amount=best?nums(best).pop():dec.length?Math.max(...dec):"";
+ let name=lines.find(l=>/[a-z]{3}/i.test(l)&&!/invoice|receipt|bill|welcome|gstin/i.test(l))||"";
+ let cats={Groceries:/mart|supermarket|grocer|rice|milk|vegetable/i,Food:/restaurant|hotel|cafe|bakery|biryani|dosa/i,Utilities:/electric|kseb|water|broadband|recharge/i,Travel:/fuel|petrol|diesel|ticket|taxi/i,Health:/pharma|medical|hospital|clinic/i,Shopping:/textile|fashion|apparel|footwear/i};
+ return{name:name.slice(0,50),amount,date:findDate(text),category:Object.keys(cats).find(c=>cats[c].test(text))||"Other"};
+}
+async function scan(input){
+ let file=input.files[0];if(!file)return;input.value="";
+ try{
+  let img=await createImageBitmap(file),k=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  photo=c.toDataURL("image/jpeg",.6);$("preview").src=photo;$("preview").hidden=false;
+  $("status").textContent="Reading the bill… the first scan takes longer.";
+  if(!window.Tesseract)await new Promise((ok,no)=>{let s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  let r=await Tesseract.recognize(file,"eng");
+  if(type!=="bills")return;
+  fill(parseBill(r.data.text));$("status").textContent="Check the shop, amount and date before saving.";
+ }catch(e){$("status").textContent="Couldn't read this image. Type the details; the photo will still be saved."}
+}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+dashboard();
+</script>
+</body>
+</html>

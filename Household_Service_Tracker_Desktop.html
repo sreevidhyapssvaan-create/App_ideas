@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Household Service Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:480px;background:#f3f6f5;color:#17302b;font:15px system-ui,Segoe UI,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:4px 0}h2{font-size:17px}.muted{color:#64756f;font-size:13px}
+button,input,select{font:inherit;font-size:16px;border:1px solid #d5e0dc;border-radius:10px;background:#fff;color:inherit;min-height:44px;padding:8px 12px}
+input,select{width:100%}label{display:block;font-size:13px;margin:10px 0 0}
+.primary{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:700}
+.card{background:#fff;border:1px solid #e0e9e6;border-radius:14px;padding:14px;margin:10px 0}
+.hero{background:#0f766e;color:#fff;border-radius:16px;padding:16px}.hero b{font-size:30px;display:block}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid button{text-align:left}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{padding:2px;min-width:0;font-size:12px;line-height:1.3}
+.cal .ok{background:#dcf3e8}.cal .no{background:#fde4e4}.cal .pl{background:#e8eaf6}.cal .ex{background:#fff0d1}.cal button:disabled{opacity:.45}
+.week{display:flex;gap:4px}.week label{flex:1;text-align:center;font-size:12px}.week input{min-height:0;width:auto;display:block;margin:4px auto}
+nav{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:auto;display:flex;gap:6px;background:#fff;border-top:1px solid #d5e0dc;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}nav button{flex:1;font-size:13px}
+body{padding-bottom:90px}
+@media print{nav,#app>*:not(#bill),#bill button,#bill label{display:none}}
+/* desktop */
+body{max-width:none;margin:0;padding:28px 32px 40px 252px}main{max-width:1200px;margin:auto}
+nav{top:0;right:auto;width:220px;margin:0;flex-direction:column;justify-content:flex-start;background:#123c37;border:0;padding:24px 14px}
+nav::before{content:"🏠 Service Tracker";color:#fff;font-weight:700;font-size:18px;padding:0 8px 18px}
+nav button{flex:none;text-align:left;background:none;border:0;color:#d5ece7;font-size:15px}nav button:hover{background:#1f5a52}
+button:hover{cursor:pointer;filter:brightness(.97)}[role=button]:hover{border-color:#0f766e;cursor:pointer}
+#app{display:grid;column-gap:16px;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}#app>*{grid-column:1/-1}
+#app.home>.card[role=button],#app.reports>.card:not(:has(h2)){grid-column:auto}
+#app.home>.grid{grid-template-columns:repeat(5,1fr)}
+#app.more>.card{max-width:600px}#app>.primary{justify-self:start}
+#app.detail{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:repeat(5,auto) 1fr}
+#app>.row{max-width:340px}#app>button:first-child{justify-self:start}
+#app.detail>.card:not(#bill),#app.detail>details{grid-column:1}
+#app.detail>#bill{grid-column:2;grid-row:4/span 3}
+.cal button{min-height:64px;font-size:14px}
+@media(max-width:900px){#app{display:block}}
+@media print{body{padding:0}#app{display:block}}
+</style></head><body><main id="app"></main><nav><button onclick="go('home')">🏠 Home</button><button onclick="go('reports')">📊 Reports</button><button onclick="go('more')">⚙️ Backup &amp; settings</button></nav>
+<script>
+const TYPES={helper:['🧹','Domestic Helper','fixed',8000],milk:['🥛','Milk Delivery','qty',60,'litres',1],paper:['📰','Newspaper','qty',8,'copies',1],clean:['🧽','House Cleaning','fixed',2000],tutor:['📚','Tuition / Tutor','fixed',3000],laundry:['👕','Laundry & Ironing','qty',10,'clothes',0],water:['💧','Water Can','qty',40,'cans',1],garden:['🌱','Gardening','fixed',1200],cook:['🍳','Home Cook','fixed',6000],car:['🚗','Car Washing','fixed',800]};
+const WORDS={helper:['Present','Leave','Extra day'],cook:['Present','Leave','Extra duty'],tutor:['Class done','Cancelled','Extra class'],car:['Washed','Missed','Extra wash']};
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let cfg={cur:'₹',def:'done',last:''},view='home';try{cfg={...cfg,...JSON.parse(localStorage.getItem('hstCfg'))}}catch(e){}
+const money=n=>(n<0?'−':'')+cfg.cur+Math.round(Math.abs(n)).toLocaleString('en-IN');
+const now=new Date(),today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+let month=new Date(now.getFullYear(),now.getMonth(),1),current=null,picked=null;
+let list=[['helper','Lakshmi'],['milk','Morning milk'],['water','Water supplier']].map((x,i)=>make(x[0],x[1],i+1));
+try{list=JSON.parse(localStorage.getItem('hst'))||list}catch(e){}
+function make(type,name,id){const t=TYPES[type];return{id:id||Date.now(),type,name,rate:t[3],qty:t[5]??1,days:type==='helper'||t[2]==='qty'?[0,1,2,3,4,5,6]:[1,3,5],log:{},months:{},since:today.slice(0,7),phone:''}}
+list.forEach(s=>s.since=s.since||[...Object.keys(s.log),...Object.keys(s.months),today].sort()[0].slice(0,7));
+function saveCfg(){localStorage.setItem('hstCfg',JSON.stringify(cfg))}
+function save(){try{localStorage.setItem('hst',JSON.stringify(list))}catch(e){alert('Could not save on this device.')}}
+const ym=()=>`${month.getFullYear()}-${pad(month.getMonth()+1)}`;
+const monthName=()=>month.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+const adj=(s,k=ym())=>({advance:0,deduction:0,charge:0,paid:0,...s.months[k]});
+const rateOf=(s,k)=>{const r=Object.keys(s.rates||{}).filter(x=>x<=k).sort().pop();return r?s.rates[r]:s.rate};
+function dates(k=ym()){const[y,m]=k.split('-').map(Number);return Array.from({length:new Date(y,m,0).getDate()},(_,i)=>({d:i+1,key:`${k}-${pad(i+1)}`,wd:new Date(y,m-1,i+1).getDay()}))}
+function charges(s,k){
+ const qty=TYPES[s.type][2]==='qty',a=adj(s,k),rate=rateOf(s,k);let planned=0,done=0,missed=0,extra=0,units=0;
+ if(k>=s.since)for(const x of dates(k)){
+  const on=s.days.includes(x.wd),v=s.log[x.key];if(on)planned++;
+  if(x.key>today)continue;
+  if(qty){const q=v??(on&&cfg.def==='done'?s.qty:0);units+=q;if(q>0)done++;else if(on)missed++;extra+=Math.max(0,q-(on?s.qty:0))}
+  else if(v==='ex')extra++;else if(v==='no')missed++;else if(v==='ok')done++;else if(on&&!v){if(cfg.def==='done')done++;else if(!s.per)missed++}
+ }
+ const each=planned?rate/planned:0;
+ const lines=k<s.since?[['Not started',0]]:qty?[[`${units} ${TYPES[s.type][4]} × ${money(rate)}`,units*rate]]:s.per?[[`${done+extra} sessions × ${money(rate)}`,(done+extra)*rate]]:[['Monthly charge',rate],[`Missed (${missed})`,-missed*each],[`Extra (${extra})`,extra*each]];
+ lines.push(['Other charges',+a.charge],['Deduction',-a.deduction],['Advance paid',-a.advance]);
+ return{lines:lines.filter((l,i)=>!i||l[1]),own:lines.reduce((t,l)=>t+l[1],0),done,missed,extra,units,planned,a}
+}
+const paidOf=(s,k)=>{const p=adj(s,k).paid;return p===true?charges(s,k).own:+p||0};
+function bill(s,k=ym()){
+ let prev=0,[y,m]=s.since.split('-').map(Number);
+ for(let d=new Date(y,m-1,1),c=s.since;c<k;d.setMonth(d.getMonth()+1),c=`${d.getFullYear()}-${pad(d.getMonth()+1)}`)prev+=charges(s,c).own-paidOf(s,c);
+ const b=charges(s,k),paid=paidOf(s,k);
+ if(Math.round(prev))b.lines.push(['Previous balance',prev]);
+ b.total=b.own+prev;b.paid=paid;b.due=b.total-paid;b.settled=Math.round(b.due)<=0;return b
+}
+function monthBar(){return `<div class="row"><button onclick="move(-1)" aria-label="Previous month">‹</button><b>${monthName()}</b><button onclick="move(1)" aria-label="Next month">›</button></div>`}
+function move(n){month=new Date(month.getFullYear(),month.getMonth()+n,1);picked=null;draw()}
+function open_(id){current=id;picked=null;draw();scrollTo(0,0)}
+function go(v){view=v;current=null;draw();scrollTo(0,0)}
+const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
+function draw(){
+ const s=list.find(x=>x.id===current);if(s)return detail(s);
+ const bills=list.map(s=>[s,bill(s)]),sum=f=>bills.reduce((t,[,b])=>t+f(b),0),due=sum(b=>Math.max(0,b.due));
+ if(view==='reports'){
+  const months=[0,1,2].map(i=>{const d=new Date(month.getFullYear(),month.getMonth()-i,1);return[d,`${d.getFullYear()}-${pad(d.getMonth()+1)}`]});
+  $('app').innerHTML=`<h1>📊 Reports</h1>${monthBar()}<div class="card">${row('Completed days',sum(b=>b.done))}${row('Missed',sum(b=>b.missed))}${row('Extra',sum(b=>b.extra))}${row('Paid',money(sum(b=>b.paid)))}${row('Outstanding',money(due))}</div>
+  <div class="card"><h2>Last 3 months</h2>${months.map(([d,k])=>row(d.toLocaleDateString('en-IN',{month:'short',year:'numeric'}),money(list.reduce((t,s)=>t+charges(s,k).own,0)))).join('')}</div>
+  ${bills.map(([s,b])=>`<div class="card"><b>${esc(s.name)}</b>${row(`${b.done} done · ${b.missed} missed · ${b.extra} extra`,money(b.total))}<span class="muted">${b.settled?'Paid':'Pending '+money(b.due)}</span></div>`).join('')}
+  <button class="primary" onclick="csv()">Export report (CSV)</button>`;return}
+ if(view==='more'){$('app').innerHTML=`<h1>⚙️ Backup &amp; settings</h1><div class="card"><p class="muted">Last backup: ${cfg.last||'never'}</p><button class="primary" onclick="backup()">Download backup</button><label>Restore backup<input type="file" accept=".json" onchange="restore(this)"></label></div>
+  <div class="card"><label>Scheduled days are<select onchange="setCfg('def',this.value)"><option value="done">Done by default</option><option value="none" ${cfg.def==='none'?'selected':''}>Not marked until tapped</option></select></label><label>Currency<select onchange="setCfg('cur',this.value)">${['₹','$','AED '].map(c=>`<option ${c===cfg.cur?'selected':''}>${c}</option>`).join('')}</select></label></div>`;return}
+ const recent=list.flatMap(s=>Object.entries(s.log).map(([k,v])=>[k,s,v])).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,5);
+ $('app').innerHTML=`<h1>🏠 Service Tracker</h1><p class="muted">Record only the exceptions, and the month's bill is ready.</p>${monthBar()}
+ <div class="hero">To pay<b>${money(due)}</b>${list.length} services · ${sum(b=>b.planned)} scheduled days · ${sum(b=>b.missed+b.extra)} exceptions</div>
+ ${bills.map(([s,b])=>`<div class="card row" role="button" tabindex="0" onclick="open_(${s.id})"><span>${TYPES[s.type][0]} <b>${esc(s.name)}</b><br><span class="muted">${b.done} done · ${b.missed} missed</span></span><span><b>${money(b.settled?b.total:b.due)}</b><br><span class="muted">${b.settled?'✅ Paid':'Due'}</span></span></div>`).join('')}
+ ${recent.length?`<div class="card"><h2>Recent activity</h2>${recent.map(([k,s,v])=>row(`${esc(s.name)} · ${k.slice(5).split('-').reverse().join('/')}`,typeof v==='number'?v+' '+TYPES[s.type][4]:{no:'Missed',ex:'Extra',pl:'Holiday',ok:'Done'}[v])).join('')}</div>`:''}
+ <h2>Add a service</h2><div class="grid">${Object.entries(TYPES).map(([k,t])=>`<button onclick="add('${k}')">${t[0]} ${t[1]}</button>`).join('')}</div>`;
+}
+function add(type){const s=make(type,TYPES[type][1]);list.push(s);save();open_(s.id)}
+function detail(s){
+ const t=TYPES[s.type],qty=t[2]==='qty',b=bill(s),w=WORDS[s.type]||['Done','Missed','Extra visit'];
+ const cells=dates().map(x=>{const on=s.days.includes(x.wd),v=s.log[x.key];let c='',m='';
+  if(x.key<=today&&ym()>=s.since){if(qty){const q=v??(on&&cfg.def==='done'?s.qty:0);if(q){c=q>s.qty||!on?'ex':'ok';m=q}else if(on){c='no';m='0'}}
+  else if(v==='no'){c='no';m='✕'}else if(v==='ex'){c='ex';m='+'}else if(v==='pl'){c='pl';m='Hol'}else if(v==='ok'||on&&cfg.def==='done'){c='ok';m='✓'}}
+  return `<button class="${c}" ${x.key>today?'disabled':''} onclick="tap('${x.key}')">${x.d}<br>${m||'·'}</button>`}).join('');
+ $('app').innerHTML=`<button onclick="current=null;draw()">← All services</button><h1>${t[0]} ${esc(s.name)}</h1>${monthBar()}
+ <div class="card"><div class="cal">${'SMTWTFS'.split('').map(d=>`<span class="muted">${d}</span>`).join('')}${'<span></span>'.repeat(month.getDay())}${cells}</div>
+ <p class="muted">${qty?'Scheduled days are filled automatically. Tap a day to change the quantity.':`Scheduled days count as “${w[0]}”. Tap to mark ${w[1]} or holiday; tap an unscheduled day for ${w[2]}.`}</p><p class="muted">🟩 done · 🟥 missed · 🟨 extra · 🟦 holiday</p><button onclick="resetMonth()">↻ Apply default status</button>
+ ${qty&&picked?`<label>${t[4]} on ${picked}<input type="number" min="0" step="0.5" value="${s.log[picked]??(s.days.includes(new Date(picked+'T00:00').getDay())?s.qty:0)}" onchange="setQty(this.value)"></label>`:''}</div>
+ <div class="card" id="bill"><p><b>${esc(s.name)} · ${monthName()}</b></p><h2>${b.settled?'Receipt':'Bill'}${ym()===today.slice(0,7)&&qty?' (so far)':''}</h2>
+ ${b.lines.map(l=>`<div class="row"><span>${l[0]}</span><span>${money(l[1])}</span></div>`).join('')}<div class="row"><b>Total</b><b>${money(b.total)}</b></div>${row('Paid',money(b.paid))}${row('Balance due',money(b.due))}
+ <div class="grid">${[['advance','Advance'],['deduction','Deduction'],['charge','Extra charges'],['paid','Amount paid']].map(([k,l])=>`<label>${l} ₹<input type="number" min="0" value="${b.a[k]||''}" onchange="setAdj('${k}',+this.value)"></label>`).join('')}</div>
+ <div class="grid" style="margin-top:12px"><button class="primary" onclick="share()">📤 Share</button><button onclick="setAdj('paid',${b.settled?0:Math.round(b.total)})">${b.settled?'Mark unpaid':'✅ Mark paid'}</button><button onclick="whatsapp()">💬 WhatsApp text</button><button onclick="print()">🖨 Print / PDF</button></div></div>
+ <details class="card"><summary>Service settings</summary>
+ <label>Name<input value="${esc(s.name)}" onchange="set('name',this.value)"></label><label>Phone (with country code)<input type="tel" value="${esc(s.phone||'')}" onchange="set('phone',this.value)"></label>${qty?'':`<label>Billing<select onchange="set('per',this.value==='1')"><option value="">Monthly charge</option><option value="1" ${s.per?'selected':''}>Per session / visit</option></select></label>`}
+ <label>${qty?'Price per unit':'Monthly charge / salary (or per session)'} (applies from ${monthName()})<input type="number" min="0" value="${rateOf(s,ym())}" onchange="setRate(+this.value)"></label>
+ ${qty?`<label>Usual ${t[4]} per day<input type="number" min="0" step="0.5" value="${s.qty}" onchange="set('qty',+this.value)"></label>`:''}
+ <label>Scheduled days</label><div class="week">${'SMTWTFS'.split('').map((d,i)=>`<label>${d}<input type="checkbox" ${s.days.includes(i)?'checked':''} onchange="day(${i})"></label>`).join('')}</div>
+ <p><button onclick="remove()">Delete service</button></p></details>`;
+}
+const sel=()=>list.find(x=>x.id===current);
+function commit(){save();draw()}
+function tap(k){const s=sel();if(TYPES[s.type][2]==='qty'){picked=k;return draw()}
+ const on=s.days.includes(new Date(k+'T00:00').getDay()),order=on?(cfg.def==='done'?[undefined,'no','pl']:[undefined,'ok','no','pl']):[undefined,'ex'];
+ const v=order[(order.indexOf(s.log[k])+1)%order.length];if(v)s.log[k]=v;else delete s.log[k];commit()}
+function setQty(v){sel().log[picked]=Math.max(0,+v);picked=null;commit()}
+function setAdj(k,v){const s=sel();s.months[ym()]={...adj(s),[k]:v};commit()}
+function set(k,v){sel()[k]=v;commit()}
+function day(i){const s=sel();s.days=s.days.includes(i)?s.days.filter(d=>d!==i):[...s.days,i];commit()}
+function remove(){if(confirm('Delete this service and its records?')){list=list.filter(x=>x.id!==current);current=null;commit()}}
+function setRate(v){const s=sel();s.rates={...s.rates,[ym()]:v};commit()}
+function resetMonth(){if(!confirm('Clear all exceptions for '+monthName()+'?'))return;const s=sel();for(const k in s.log)if(k.startsWith(ym()))delete s.log[k];commit()}
+function setCfg(k,v){cfg[k]=v;saveCfg();draw()}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function csv(){const q=v=>'"'+String(v).replace(/^[=+\-@](?=\D)/,"'$&").replace(/"/g,'""')+'"';download(`report-${ym()}.csv`,'\ufeff'+[['Service','Done','Missed','Extra','Total','Paid','Due'],...list.map(s=>{const b=bill(s);return[s.name,b.done,b.missed,b.extra,Math.round(b.total),Math.round(b.paid),Math.round(b.due)]})].map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
+function backup(){cfg.last=today;saveCfg();download(`service-tracker-${today}.json`,JSON.stringify({list,cfg}),'application/json');draw()}
+async function restore(i){try{const d=JSON.parse(await i.files[0].text());if(!d.list.every(s=>TYPES[s.type]&&Number.isFinite(s.id)&&s.log&&s.months&&s.days))throw 0;if(!confirm('Replace current records with this backup?'))return;list=d.list;cfg={...cfg,...d.cfg};saveCfg();save();go('home')}catch(e){alert('That is not a valid backup file.')}}
+function whatsapp(){const s=sel(),b=bill(s),text=[`${s.name} – ${monthName()}`,...b.lines.map(l=>`${l[0]}: ${money(l[1])}`),`Paid: ${money(b.paid)}`,`Balance due: ${money(b.due)}`].join('\n');open(`https://wa.me/${(s.phone||'').replace(/\D/g,'')}?text=${encodeURIComponent(text)}`)}
+function share(){
+ const s=sel(),b=bill(s),title=`${b.settled?'RECEIPT':'BILL'} · ${monthName()}`;
+ const rows=[...b.lines.map(l=>[l[0],money(l[1])]),['TOTAL',money(b.total)],['Paid',money(b.paid)],['Balance due',money(b.due)]];
+ const c=document.createElement('canvas'),g=c.getContext('2d');c.width=720;c.height=230+rows.length*56;
+ g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#0f766e';g.fillRect(0,0,720,150);
+ g.fillStyle='#fff';g.font='bold 34px sans-serif';g.fillText(title,32,65);g.font='28px sans-serif';g.fillText(`${s.name} · ${TYPES[s.type][1]}`,32,115,656);
+ g.fillStyle='#17302b';rows.forEach((r,i)=>{const y=205+i*56;g.textAlign='left';g.fillText(r[0],32,y);g.textAlign='right';g.fillText(r[1],688,y)});
+ c.toBlob(async blob=>{const file=new File([blob],`bill-${ym()}.png`,{type:'image/png'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title})}catch(e){}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click()}});
+}
+draw();
+const baseDraw=draw;draw=()=>{baseDraw();$('app').className=current?'detail':view};draw();
+</script></body></html>
